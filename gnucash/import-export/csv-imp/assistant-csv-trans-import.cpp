@@ -174,6 +174,7 @@ public:
 
     void assist_prepare_cb (GtkWidget *page);
     void express_begin (const std::string& file);
+    void express_abort ();
     bool express_select_gnc_preset ();
     gboolean express_advance ();
     void assist_file_page_prepare ();
@@ -2027,11 +2028,11 @@ CsvImpTransAssist::assist_file_page_prepare ()
             return;
         }
 
+        express_abort ();
         gnc_error_dialog (GTK_WINDOW (csv_imp_asst),
             _("The configured transaction import file could not be found:\n\n%s\n\n"
               "Please select a file manually, or correct the path under "
               "Preferences ▸ Import ▸ CSV Import."), m_express_file.c_str());
-        m_express = false;
         /* fall through to normal manual behavior */
     }
 
@@ -2081,12 +2082,14 @@ CsvImpTransAssist::assist_preview_page_prepare ()
         catch (std::ifstream::failure& e)
         {
             /* File loading failed ... */
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW (csv_imp_asst), "%s", e.what());
             go_back = true;
         }
         catch (std::range_error &e)
         {
             /* Parsing failed ... */
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW (csv_imp_asst), "%s", _(e.what()));
             go_back = true;
         }
@@ -2107,10 +2110,10 @@ CsvImpTransAssist::assist_preview_page_prepare ()
          * which reconfigures the columns and refreshes page completeness. */
         if (m_express && !express_select_gnc_preset ())
         {
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW (csv_imp_asst), "%s",
                 _("Could not find the \"GnuCash Export Format\" import preset. "
                   "Please configure the import manually."));
-            m_express = false;
         }
     }
 }
@@ -2374,14 +2377,35 @@ CsvImpTransAssist::express_advance ()
     return G_SOURCE_REMOVE;
 }
 
-/* Begin an express import for the given file. */
+/* Begin an express import for the given file. With nothing configured there is
+ * nothing to drive, so say so and leave the assistant open for manual use. */
 void
 CsvImpTransAssist::express_begin (const std::string& file)
 {
+    if (file.empty())
+    {
+        gnc_info_dialog (GTK_WINDOW (csv_imp_asst), "%s",
+            _("No file is configured for the one-click transaction import. "
+              "Set one under Preferences ▸ Import ▸ CSV Import to import it "
+              "in a single click."));
+        return;
+    }
+
     m_express = true;
     m_express_file = file;
     /* Kick off the auto-advance from the start page. */
     g_idle_add ((GSourceFunc) csv_tximp_express_advance_cb, this);
+}
+
+/* Stop driving the assistant and hand control back to the user.
+ *
+ * This must run *before* any error dialog is shown: gnc_error_dialog() spins a
+ * nested main loop, which would otherwise dispatch a pending auto-advance idle
+ * behind the dialog and walk the assistant on to further pages. */
+void
+CsvImpTransAssist::express_abort ()
+{
+    m_express = false;
 }
 
 
@@ -2484,15 +2508,6 @@ gnc_file_csv_trans_import_express(void)
     auto pref_file = gnc_prefs_get_string (GNC_PREFS_GROUP, GNC_PREF_EXPRESS_IMPORT_FILE);
     std::string file = pref_file ? pref_file : "";
     g_free (pref_file);
-
-    if (file.empty())
-    {
-        gnc_info_dialog (nullptr, "%s",
-            _("No file is configured for the one-click transaction import. "
-              "Set one under Preferences ▸ Import ▸ CSV Import to import it "
-              "in a single click."));
-        return;
-    }
 
     info->express_begin (file);
 }

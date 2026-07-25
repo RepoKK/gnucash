@@ -102,6 +102,7 @@ public:
 
     void assist_prepare_cb (GtkWidget *page);
     void express_begin (const std::string& file, const std::string& settings);
+    void express_abort ();
     bool express_select_preset ();
     gboolean express_advance ();
     void assist_file_page_prepare ();
@@ -1885,11 +1886,11 @@ CsvImpPriceAssist::assist_file_page_prepare ()
             return;
         }
 
+        express_abort ();
         gnc_error_dialog (GTK_WINDOW (csv_imp_asst),
             _("The configured price import file could not be found:\n\n%s\n\n"
               "Please select a file manually, or correct the path under "
               "Preferences ▸ Import ▸ CSV Import."), m_express_file.c_str());
-        m_express = false;
         /* fall through to normal manual behavior */
     }
 
@@ -1938,12 +1939,14 @@ CsvImpPriceAssist::assist_preview_page_prepare ()
         catch (std::ifstream::failure& e)
         {
             /* File loading failed ... */
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW(csv_imp_asst), "%s", e.what());
             go_back = true;
         }
         catch (std::range_error &e)
         {
             /* Parsing failed ... */
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW(csv_imp_asst), "%s", _(e.what()));
             go_back = true;
         }
@@ -1972,12 +1975,12 @@ CsvImpPriceAssist::assist_preview_page_prepare ()
             }
             else
             {
+                express_abort ();
                 gnc_error_dialog (GTK_WINDOW (csv_imp_asst),
                     _("Could not find the \"%s\" import settings. Please "
                       "configure the import manually, or correct the settings "
                       "name under Preferences ▸ Import ▸ CSV Import."),
                     m_express_settings.c_str());
-                m_express = false;
             }
         }
     }
@@ -2039,14 +2042,10 @@ csv_price_imp_express_advance_cb (gpointer user_data)
 }
 
 /* Select the configured import settings preset in the settings combo.
- * An empty setting means "No Settings", which the combo already starts on.
  * Returns true if the preset was found and selected. */
 bool
 CsvImpPriceAssist::express_select_preset ()
 {
-    if (m_express_settings.empty())
-        return true;
-
     auto model = gtk_combo_box_get_model (settings_combo);
     GtkTreeIter iter;
     if (!gtk_tree_model_get_iter_first (model, &iter))
@@ -2110,15 +2109,48 @@ CsvImpPriceAssist::express_advance ()
     return G_SOURCE_REMOVE;
 }
 
-/* Begin an express import for the given file and settings preset. */
+/* Begin an express import for the given file and settings preset. With nothing
+ * configured there is nothing to drive, so say so and leave the assistant open
+ * for manual use. Prices need the preset as well as the file: unlike
+ * transactions they have no built-in format to fall back on. */
 void
 CsvImpPriceAssist::express_begin (const std::string& file, const std::string& settings)
 {
+    if (file.empty())
+    {
+        gnc_info_dialog (GTK_WINDOW (csv_imp_asst), "%s",
+            _("No file is configured for the one-click price import. "
+              "Set one under Preferences ▸ Import ▸ CSV Import to import it "
+              "in a single click."));
+        return;
+    }
+
+    if (settings.empty())
+    {
+        gnc_info_dialog (GTK_WINDOW (csv_imp_asst), "%s",
+            _("No import settings are configured for the one-click price import. "
+              "Save the column layout for your price file with \"Load and Save "
+              "Settings\" on the preview page, then name it under "
+              "Preferences ▸ Import ▸ CSV Import."));
+        return;
+    }
+
     m_express = true;
     m_express_file = file;
     m_express_settings = settings;
     /* Kick off the auto-advance from the start page. */
     g_idle_add ((GSourceFunc) csv_price_imp_express_advance_cb, this);
+}
+
+/* Stop driving the assistant and hand control back to the user.
+ *
+ * This must run *before* any error dialog is shown: gnc_error_dialog() spins a
+ * nested main loop, which would otherwise dispatch a pending auto-advance idle
+ * behind the dialog and walk the assistant on to further pages. */
+void
+CsvImpPriceAssist::express_abort ()
+{
+    m_express = false;
 }
 
 
@@ -2201,8 +2233,9 @@ gnc_file_csv_price_import(void)
  * it loads the file configured in preferences, applies the         *
  * configured import settings preset, allows existing prices to be  *
  * overwritten and advances up to the confirmation page, stopping   *
- * earlier if anything needs the user's attention. With no file     *
- * configured the assistant just opens for normal manual use.       *
+ * earlier if anything needs the user's attention. With no file or  *
+ * no settings preset configured the assistant just opens for       *
+ * normal manual use.                                               *
  *                                                                  *
  * Args:   none                                                     *
  * Return: nothing                                                  *
@@ -2218,15 +2251,6 @@ gnc_file_csv_price_import_express(void)
     auto pref_file = gnc_prefs_get_string (GNC_PREFS_GROUP, GNC_PREF_EXPRESS_PRICE_FILE);
     std::string file = pref_file ? pref_file : "";
     g_free (pref_file);
-
-    if (file.empty())
-    {
-        gnc_info_dialog (nullptr, "%s",
-            _("No file is configured for the one-click price import. "
-              "Set one under Preferences ▸ Import ▸ CSV Import to import it "
-              "in a single click."));
-        return;
-    }
 
     auto pref_settings = gnc_prefs_get_string (GNC_PREFS_GROUP, GNC_PREF_EXPRESS_PRICE_SETTINGS);
     std::string settings = pref_settings ? pref_settings : "";

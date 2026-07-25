@@ -25,7 +25,7 @@
     <key name="express-price-import-settings" type="s">
       <default>''</default>
       <summary>Import settings used by the one-click price import</summary>
-      <description>This field contains the name of the import settings preset that the one-click price import applies, as saved with the "Load and Save Settings" control on the import preview page. When empty no preset is applied.</description>
+      <description>This field contains the name of the import settings preset that the one-click price import applies, as saved with the "Load and Save Settings" control on the import preview page. Prices have no built-in format to fall back on, so the button needs this as well as a file; when empty it reports that no settings are configured.</description>
     </key>
   </schema>
 </schemalist>
