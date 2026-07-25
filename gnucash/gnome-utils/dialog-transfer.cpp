@@ -1624,6 +1624,11 @@ create_price(XferDialog *xferData, time64 time)
 {
     PriceReq pr;
 
+    /* Recording a price here is a side effect of entering a transfer, so it
+     * is opt-in, like the register and import paths. */
+    if (!gnc_prefs_get_bool (GNC_PREFS_GROUP_GENERAL, GNC_PREF_RECORD_TRANS_PRICES))
+        return;
+
 /* Bail in the unlikely event that both currencies have joined the Euro. */
     if (gnc_is_euro_currency (xferData->from_commodity) &&
         gnc_is_euro_currency (xferData->to_commodity))

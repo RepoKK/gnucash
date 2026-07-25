@@ -2066,6 +2066,42 @@ many months before the current month</property>
                 <child>
                   <placeholder/>
                 </child>
+                <child>
+                  <object class="GtkLabel" id="label_prices">
+                    <property name="visible">True</property>
+                    <property name="can-focus">False</property>
+                    <property name="halign">start</property>
+                    <property name="margin-top">12</property>
+                    <property name="label" translatable="yes" comments="Preferences Dialog, General Tab">Prices</property>
+                    <style>
+                      <class name="gnc-class-strong"/>
+                    </style>
+                  </object>
+                  <packing>
+                    <property name="left-attach">0</property>
+                    <property name="top-attach">25</property>
+                    <property name="width">2</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="pref/general/record-transaction-prices">
+                    <property name="label" translatable="yes">_Record prices when entering transactions</property>
+                    <property name="visible">True</property>
+                    <property name="can-focus">True</property>
+                    <property name="receives-default">False</property>
+                    <property name="has-tooltip">True</property>
+                    <property name="tooltip-markup">If active, entering a transaction that involves a security or a second currency also stores its rate in the price database. This applies to the register, the transfer dialog and imported transactions. Prices entered in the price editor, retrieved by Finance::Quote or imported from a price file are unaffected.</property>
+                    <property name="tooltip-text" translatable="yes">If active, entering a transaction that involves a security or a second currency also stores its rate in the price database. This applies to the register, the transfer dialog and imported transactions. Prices entered in the price editor, retrieved by Finance::Quote or imported from a price file are unaffected.</property>
+                    <property name="halign">start</property>
+                    <property name="use-underline">True</property>
+                    <property name="draw-indicator">True</property>
+                  </object>
+                  <packing>
+                    <property name="left-attach">0</property>
+                    <property name="top-attach">26</property>
+                    <property name="width">2</property>
+                  </packing>
+                </child>
               </object>
               <packing>
                 <property name="position">3</property>

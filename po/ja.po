@@ -16062,6 +16062,14 @@ msgstr "ウィンドウ"
 msgid "Online Quotes"
 msgstr "オンライン相場表"
 
+#: gnucash/gtkbuilder/dialog-preferences.glade:2065
+msgid "Prices"
+msgstr "価格"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2081
+msgid "_Record prices when entering transactions"
+msgstr "取引入力時に価格を記録する(_R)"
+
 #: gnucash/gtkbuilder/dialog-price.glade:13
 msgid "Bid"
 msgstr "買い気配呼値"

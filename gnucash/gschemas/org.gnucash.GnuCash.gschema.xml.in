@@ -65,6 +65,11 @@
       <summary>Number of automatic decimal places</summary>
       <description>This field specifies the number of automatic decimal places that will be filled in.</description>
     </key>
+    <key name="record-transaction-prices" type="b">
+      <default>false</default>
+      <summary>Record prices when entering transactions</summary>
+      <description>If active, entering a transaction that involves a security or a second currency also stores the implied rate in the price database. This applies to the register, the transfer dialog and imported transactions. Prices entered in the price editor, retrieved by Finance::Quote or imported from a price file are unaffected.</description>
+    </key>
     <key name='force-price-decimal' type="b">
       <default>false</default>
       <summary>Force prices to display as decimals even if they must be rounded.</summary>

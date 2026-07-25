@@ -52,6 +52,7 @@
 #include "gnc-commodity.h"
 #include "gnc-engine.h"
 #include "gnc-lot.h"
+#include "gnc-prefs.h"
 #include "gnc-event.h"
 #include <gnc-date.h>
 #include "SchedXaction.h"
@@ -2815,6 +2816,12 @@ record_price (Split *split,
 void
 xaccTransRecordPrice (Transaction *trans, PriceSource source)
 {
+    /* Recording a price here is a side effect of entering a transaction, so
+     * it is opt-in: without it the price database only holds prices the user
+     * asked for explicitly (price editor, Finance::Quote, price import). */
+    if (!gnc_prefs_get_bool (GNC_PREFS_GROUP_GENERAL, GNC_PREF_RECORD_TRANS_PRICES))
+        return;
+
    /* XXX: This should have been part of xaccSplitCommitEdit. */
     g_list_foreach (xaccTransGetSplitList (trans), (GFunc)record_price, (gpointer)source);
 }
