@@ -58,13 +58,23 @@
 #include <tuple>
 
 #include "gnc-imp-settings-csv-price.hpp"
+#include "gnc-imp-settings-csv.hpp"
 #include "gnc-import-price.hpp"
 #include "gnc-tokenizer-fw.hpp"
 #include "gnc-tokenizer-csv.hpp"
 
+#include "gnc-prefs.h"
+
 #define MIN_COL_WIDTH 70
 #define GNC_PREFS_GROUP "dialogs.import.csv"
 #define ASSISTANT_CSV_IMPORT_PRICE_CM_CLASS "assistant-csv-price-import"
+
+/* Preference keys holding the file and the import settings preset used by the
+ * one-click price import. The express import always allows existing prices to
+ * be overwritten and drives the assistant automatically up to the confirmation
+ * page. When no file is configured the assistant just opens for manual use. */
+#define GNC_PREF_EXPRESS_PRICE_FILE     "express-price-import-file"
+#define GNC_PREF_EXPRESS_PRICE_SETTINGS "express-price-import-settings"
 
 /* This static indicates the debugging module that this .o belongs to.  */
 static QofLogModule log_module = GNC_MOD_ASSISTANT;
@@ -91,6 +101,9 @@ public:
     CsvImpPriceAssist& operator=(CsvImpPriceAssist&&) = delete;      // move assignment
 
     void assist_prepare_cb (GtkWidget *page);
+    void express_begin (const std::string& file, const std::string& settings);
+    bool express_select_preset ();
+    gboolean express_advance ();
     void assist_file_page_prepare ();
     void assist_preview_page_prepare ();
     void assist_confirm_page_prepare ();
@@ -187,6 +200,10 @@ private:
     GtkWidget       *summary_label;                 /**< The summary text */
 
     std::unique_ptr<GncPriceImport> price_imp;      /**< The actual data we are previewing */
+
+    bool             m_express = false;             /**< True while the one-click price import is driving the assistant */
+    std::string      m_express_file;                /**< The file the express import should load */
+    std::string      m_express_settings;            /**< The import settings preset the express import should apply */
 };
 
 
@@ -778,6 +795,12 @@ CsvImpPriceAssist::file_activated_cb ()
 void
 CsvImpPriceAssist::file_selection_changed_cb ()
 {
+    /* During an express import the driver manages the file selection and page
+     * completeness itself. Ignore the file chooser's own (asynchronous) signal
+     * so it can't downgrade completeness and stall the auto-advance. */
+    if (m_express)
+        return;
+
     /* Enable the "Next" button based on a valid filename */
     gtk_assistant_set_page_complete (csv_imp_asst, file_page,
         check_for_valid_filename ());
@@ -1842,6 +1865,34 @@ CsvImpPriceAssist::assist_file_page_prepare ()
     gtk_assistant_set_page_complete (csv_imp_asst, file_page, false);
     gtk_assistant_set_page_complete (csv_imp_asst, preview_page, false);
 
+    /* One-click express import: preselect the configured file and let the
+     * auto-advance driver move on. If the file is missing, fall back to
+     * normal manual operation so the user can pick one. */
+    if (m_express)
+    {
+        if (g_file_test (m_express_file.c_str(), G_FILE_TEST_EXISTS) &&
+            !g_file_test (m_express_file.c_str(), G_FILE_TEST_IS_DIR))
+        {
+            /* Show the selection in the chooser for the user, but don't rely on
+             * it for correctness: gtk_file_chooser_set_filename() processes the
+             * selection asynchronously, so an immediate read back would return
+             * nothing. We already know the path is a valid file, so record it
+             * directly and mark the page complete to let the auto-advance run. */
+            gtk_file_chooser_set_filename (GTK_FILE_CHOOSER(file_chooser),
+                                           m_express_file.c_str());
+            m_fc_file_name = m_express_file;
+            gtk_assistant_set_page_complete (csv_imp_asst, file_page, true);
+            return;
+        }
+
+        gnc_error_dialog (GTK_WINDOW (csv_imp_asst),
+            _("The configured price import file could not be found:\n\n%s\n\n"
+              "Please select a file manually, or correct the path under "
+              "Preferences ▸ Import ▸ CSV Import."), m_express_file.c_str());
+        m_express = false;
+        /* fall through to normal manual behavior */
+    }
+
     /* Set the default directory */
     if (!m_final_file_name.empty())
         gtk_file_chooser_set_filename (GTK_FILE_CHOOSER(file_chooser),
@@ -1907,6 +1958,28 @@ CsvImpPriceAssist::assist_preview_page_prepare ()
 
         /* Load the data into the treeview. */
         g_idle_add ((GSourceFunc)csv_imp_preview_queue_rebuild_table, this);
+
+        /* One-click express import: apply the configured settings preset and
+         * allow existing prices to be replaced. Selecting the preset in the
+         * combo triggers preview_settings_load() which reconfigures the
+         * columns and refreshes page completeness. */
+        if (m_express)
+        {
+            if (express_select_preset ())
+            {
+                price_imp->over_write (true);
+                gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON(over_write_cbutton), true);
+            }
+            else
+            {
+                gnc_error_dialog (GTK_WINDOW (csv_imp_asst),
+                    _("Could not find the \"%s\" import settings. Please "
+                      "configure the import manually, or correct the settings "
+                      "name under Preferences ▸ Import ▸ CSV Import."),
+                    m_express_settings.c_str());
+                m_express = false;
+            }
+        }
     }
 }
 
@@ -1952,6 +2025,103 @@ CsvImpPriceAssist::assist_summary_page_prepare ()
     gtk_label_set_markup (GTK_LABEL(summary_label), text.c_str());
 }
 
+/**************************************************
+ * Code related to the one-click express import
+ **************************************************/
+
+/* Idle callback used to drive the assistant forward one page at a time
+ * during an express import. */
+static gboolean
+csv_price_imp_express_advance_cb (gpointer user_data)
+{
+    auto info = static_cast<CsvImpPriceAssist*>(user_data);
+    return info->express_advance ();
+}
+
+/* Select the configured import settings preset in the settings combo.
+ * An empty setting means "No Settings", which the combo already starts on.
+ * Returns true if the preset was found and selected. */
+bool
+CsvImpPriceAssist::express_select_preset ()
+{
+    if (m_express_settings.empty())
+        return true;
+
+    auto model = gtk_combo_box_get_model (settings_combo);
+    GtkTreeIter iter;
+    if (!gtk_tree_model_get_iter_first (model, &iter))
+        return false;
+
+    do
+    {
+        CsvPriceImpSettings *preset = nullptr;
+        gchar *name = nullptr;
+        gtk_tree_model_get (model, &iter, SET_GROUP, &preset, SET_NAME, &name, -1);
+
+        /* Match either the stored (untranslated) name or the name as shown to
+         * the user, so a preset picked from the combo can be typed back into
+         * the preference verbatim. */
+        auto match = (preset && preset->m_name == m_express_settings) ||
+                     (name && m_express_settings == name);
+        g_free (name);
+
+        if (match)
+        {
+            gtk_combo_box_set_active_iter (settings_combo, &iter);
+            return true;
+        }
+    } while (gtk_tree_model_iter_next (model, &iter));
+
+    return false;
+}
+
+/* Advance the assistant one page while in express mode. Stops (handing control
+ * back to the user) when the confirmation page is reached or when a page isn't
+ * ready to advance, so any problem is surfaced for manual review. */
+gboolean
+CsvImpPriceAssist::express_advance ()
+{
+    if (!m_express)
+        return G_SOURCE_REMOVE;
+
+    auto cur = gtk_assistant_get_current_page (csv_imp_asst);
+    if (cur < 0)
+        return G_SOURCE_REMOVE;
+    auto page = gtk_assistant_get_nth_page (csv_imp_asst, cur);
+
+    /* Target reached: the confirmation page is the last stop before the prices
+     * are created. Leave the assistant here so the user can click Apply. */
+    if (page == confirm_page)
+    {
+        m_express = false;
+        return G_SOURCE_REMOVE;
+    }
+
+    /* Stop on any page that isn't complete (e.g. unparsable columns) so the
+     * user can fix it and continue manually. */
+    if (!gtk_assistant_get_page_complete (csv_imp_asst, page))
+    {
+        m_express = false;
+        return G_SOURCE_REMOVE;
+    }
+
+    gtk_assistant_next_page (csv_imp_asst);
+    /* The prepare callback for the new page reschedules the next advance. */
+    return G_SOURCE_REMOVE;
+}
+
+/* Begin an express import for the given file and settings preset. */
+void
+CsvImpPriceAssist::express_begin (const std::string& file, const std::string& settings)
+{
+    m_express = true;
+    m_express_file = file;
+    m_express_settings = settings;
+    /* Kick off the auto-advance from the start page. */
+    g_idle_add ((GSourceFunc) csv_price_imp_express_advance_cb, this);
+}
+
+
 void
 CsvImpPriceAssist::assist_prepare_cb (GtkWidget *page)
 {
@@ -1963,6 +2133,13 @@ CsvImpPriceAssist::assist_prepare_cb (GtkWidget *page)
         assist_confirm_page_prepare ();
     else if (page == summary_page)
         assist_summary_page_prepare ();
+
+    /* When the one-click express import is active, schedule the next
+     * auto-advance step now that this page has been prepared. Using an idle
+     * lets any deferred work queued by the prepare handlers (e.g. the preview
+     * table rebuild) run first. */
+    if (m_express)
+        g_idle_add ((GSourceFunc) csv_price_imp_express_advance_cb, this);
 }
 
 void
@@ -2016,4 +2193,44 @@ gnc_file_csv_price_import(void)
     gnc_register_gui_component (ASSISTANT_CSV_IMPORT_PRICE_CM_CLASS,
                                 nullptr, csv_price_imp_close_handler,
                                 info);
+}
+
+/********************************************************************\
+ * gnc_file_csv_price_import_express                                *
+ * opens the price import assistant and drives it automatically:    *
+ * it loads the file configured in preferences, applies the         *
+ * configured import settings preset, allows existing prices to be  *
+ * overwritten and advances up to the confirmation page, stopping   *
+ * earlier if anything needs the user's attention. With no file     *
+ * configured the assistant just opens for normal manual use.       *
+ *                                                                  *
+ * Args:   none                                                     *
+ * Return: nothing                                                  *
+\********************************************************************/
+void
+gnc_file_csv_price_import_express(void)
+{
+    auto info = new CsvImpPriceAssist;
+    gnc_register_gui_component (ASSISTANT_CSV_IMPORT_PRICE_CM_CLASS,
+                                nullptr, csv_price_imp_close_handler,
+                                info);
+
+    auto pref_file = gnc_prefs_get_string (GNC_PREFS_GROUP, GNC_PREF_EXPRESS_PRICE_FILE);
+    std::string file = pref_file ? pref_file : "";
+    g_free (pref_file);
+
+    if (file.empty())
+    {
+        gnc_info_dialog (nullptr, "%s",
+            _("No file is configured for the one-click price import. "
+              "Set one under Preferences ▸ Import ▸ CSV Import to import it "
+              "in a single click."));
+        return;
+    }
+
+    auto pref_settings = gnc_prefs_get_string (GNC_PREFS_GROUP, GNC_PREF_EXPRESS_PRICE_SETTINGS);
+    std::string settings = pref_settings ? pref_settings : "";
+    g_free (pref_settings);
+
+    info->express_begin (file, settings);
 }

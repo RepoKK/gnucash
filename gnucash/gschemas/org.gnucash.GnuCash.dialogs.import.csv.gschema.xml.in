@@ -17,5 +17,15 @@
       <summary>File used by the one-click transaction import</summary>
       <description>This field contains the full path of the file that the one-click transaction import toolbar button loads, using the built-in "GnuCash Export Format" preset. When empty the button has nothing to import and reports that no file is configured.</description>
     </key>
+    <key name="express-price-import-file" type="s">
+      <default>''</default>
+      <summary>File used by the one-click price import</summary>
+      <description>This field contains the full path of the file that the one-click price import toolbar button loads. When empty the button has nothing to import and reports that no file is configured.</description>
+    </key>
+    <key name="express-price-import-settings" type="s">
+      <default>''</default>
+      <summary>Import settings used by the one-click price import</summary>
+      <description>This field contains the name of the import settings preset that the one-click price import applies, as saved with the "Load and Save Settings" control on the import preview page. When empty no preset is applied.</description>
+    </key>
   </schema>
 </schemalist>

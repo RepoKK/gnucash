@@ -29572,6 +29572,19 @@ msgstr ""
 "設定で指定したファイルから GnuCash エクスポート形式で取引をワンクリックで取り"
 "込みます。"
 
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:362
+msgid "Im_port Prices"
+msgstr "価格の取り込み(_P)"
+
+#: gnucash/ui/gnc-plugin-csv-import.ui:28
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:364
+msgid ""
+"Import prices from the file configured in preferences in one click using the "
+"configured import settings"
+msgstr ""
+"設定で指定したファイルから、指定した取り込み設定で価格をワンクリックで取り込"
+"みます。"
+
 #: gnucash/ui/gnc-plugin-page-budget.ui:16
 #: gnucash/ui/gnc-plugin-page-budget.ui:225
 msgid "Esti_mate Budget…"

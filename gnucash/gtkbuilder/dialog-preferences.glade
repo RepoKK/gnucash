@@ -2084,7 +2084,7 @@ many months before the current month</property>
               </packing>
             </child>
             <child>
-              <!-- n-columns=3 n-rows=13 -->
+              <!-- n-columns=3 n-rows=15 -->
               <object class="GtkGrid" id="matcher_prefs">
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
@@ -2443,6 +2443,70 @@ many months before the current month</property>
                   <packing>
                     <property name="left-attach">1</property>
                     <property name="top-attach">12</property>
+                    <property name="width">2</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="label_express_price_file">
+                    <property name="visible">True</property>
+                    <property name="can-focus">False</property>
+                    <property name="halign">start</property>
+                    <property name="label" translatable="yes">_Price import file</property>
+                    <property name="use-underline">True</property>
+                    <property name="mnemonic-widget">pref/dialogs.import.csv/express-price-import-file</property>
+                  </object>
+                  <packing>
+                    <property name="left-attach">0</property>
+                    <property name="top-attach">13</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="pref/dialogs.import.csv/express-price-import-file">
+                    <property name="visible">True</property>
+                    <property name="can-focus">True</property>
+                    <property name="hexpand">True</property>
+                    <property name="has-tooltip">True</property>
+                    <property name="tooltip-markup">The file loaded by the one-click price import toolbar button. Leave empty to disable the button's automatic behaviour and pick a file each time.</property>
+                    <property name="tooltip-text" translatable="yes">The file loaded by the one-click price import toolbar button. Leave empty to disable the button's automatic behaviour and pick a file each time.</property>
+                    <property name="invisible-char">●</property>
+                    <property name="primary-icon-activatable">False</property>
+                    <property name="secondary-icon-activatable">False</property>
+                  </object>
+                  <packing>
+                    <property name="left-attach">1</property>
+                    <property name="top-attach">13</property>
+                    <property name="width">2</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="label_express_price_settings">
+                    <property name="visible">True</property>
+                    <property name="can-focus">False</property>
+                    <property name="halign">start</property>
+                    <property name="label" translatable="yes">Price import _settings</property>
+                    <property name="use-underline">True</property>
+                    <property name="mnemonic-widget">pref/dialogs.import.csv/express-price-import-settings</property>
+                  </object>
+                  <packing>
+                    <property name="left-attach">0</property>
+                    <property name="top-attach">14</property>
+                  </packing>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="pref/dialogs.import.csv/express-price-import-settings">
+                    <property name="visible">True</property>
+                    <property name="can-focus">True</property>
+                    <property name="hexpand">True</property>
+                    <property name="has-tooltip">True</property>
+                    <property name="tooltip-markup">The name of the import settings the one-click price import applies, as saved with the "Load and Save Settings" control on the import preview page. Leave empty to apply no settings.</property>
+                    <property name="tooltip-text" translatable="yes">The name of the import settings the one-click price import applies, as saved with the "Load and Save Settings" control on the import preview page. Leave empty to apply no settings.</property>
+                    <property name="invisible-char">●</property>
+                    <property name="primary-icon-activatable">False</property>
+                    <property name="secondary-icon-activatable">False</property>
+                  </object>
+                  <packing>
+                    <property name="left-attach">1</property>
+                    <property name="top-attach">14</property>
                     <property name="width">2</property>
                   </packing>
                 </child>

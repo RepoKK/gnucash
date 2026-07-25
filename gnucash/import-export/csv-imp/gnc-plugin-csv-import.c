@@ -39,6 +39,7 @@ static void gnc_plugin_csv_import_tree_cmd (GSimpleAction *simple, GVariant *par
 static void gnc_plugin_csv_import_trans_cmd (GSimpleAction *simple, GVariant *parameter, gpointer user_data);
 static void gnc_plugin_csv_import_trans_express_cmd (GSimpleAction *simple, GVariant *parameter, gpointer user_data);
 static void gnc_plugin_csv_import_price_cmd (GSimpleAction *simple, GVariant *parameter, gpointer user_data);
+static void gnc_plugin_csv_import_price_express_cmd (GSimpleAction *simple, GVariant *parameter, gpointer user_data);
 
 #define PLUGIN_ACTIONS_NAME "gnc-plugin-csv-import-actions"
 #define PLUGIN_UI_FILENAME  "gnc-plugin-csv-import.ui"
@@ -49,6 +50,7 @@ static GActionEntry gnc_plugin_actions [] =
     { "CsvImportTransAction", gnc_plugin_csv_import_trans_cmd, NULL, NULL, NULL },
     { "CsvImportTransExpressAction", gnc_plugin_csv_import_trans_express_cmd, NULL, NULL, NULL },
     { "CsvImportPriceAction", gnc_plugin_csv_import_price_cmd, NULL, NULL, NULL },
+    { "CsvImportPriceExpressAction", gnc_plugin_csv_import_price_express_cmd, NULL, NULL, NULL },
 };
 /** The number of actions provided by this plugin. */
 static guint gnc_plugin_n_actions = G_N_ELEMENTS(gnc_plugin_actions);
@@ -142,6 +144,14 @@ gnc_plugin_csv_import_price_cmd (GSimpleAction *simple,
                                  gpointer       user_data)
 {
     gnc_file_csv_price_import ();
+}
+
+static void
+gnc_plugin_csv_import_price_express_cmd (GSimpleAction *simple,
+                                         GVariant      *parameter,
+                                         gpointer       user_data)
+{
+    gnc_file_csv_price_import_express ();
 }
 
 /************************************************************

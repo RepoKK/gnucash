@@ -356,6 +356,21 @@
       </packing>
     </child>
     <child>
+      <object class="GtkToolButton" id="but_express_price_import">
+        <property name="visible">True</property>
+        <property name="can-focus">False</property>
+        <property name="label" translatable="yes">Im_port Prices</property>
+        <property name="action-name">gnc-plugin-csv-import-actions.CsvImportPriceExpressAction</property>
+        <property name="tooltip-text" translatable="yes">Import prices from the file configured in preferences in one click using the configured import settings</property>
+        <property name="use-underline">True</property>
+        <property name="icon-name">gnc-prices-import</property>
+      </object>
+      <packing>
+        <property name="expand">False</property>
+        <property name="homogeneous">True</property>
+      </packing>
+    </child>
+    <child>
       <object class="GtkSeparatorToolItem">
         <property name="visible">True</property>
         <property name="can-focus">False</property>
