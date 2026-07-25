@@ -29559,6 +29559,19 @@ msgstr "勘定科目を削除(_D)…"
 msgid "Delete selected account"
 msgstr "選択した勘定科目を削除します。"
 
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:347
+msgid "_Import Transactions"
+msgstr "取引の取り込み(_I)"
+
+#: gnucash/ui/gnc-plugin-csv-import.ui:18
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:349
+msgid ""
+"Import transactions from the file configured in preferences in one click "
+"using the GnuCash Export Format"
+msgstr ""
+"設定で指定したファイルから GnuCash エクスポート形式で取引をワンクリックで取り"
+"込みます。"
+
 #: gnucash/ui/gnc-plugin-page-budget.ui:16
 #: gnucash/ui/gnc-plugin-page-budget.ui:225
 msgid "Esti_mate Budget…"

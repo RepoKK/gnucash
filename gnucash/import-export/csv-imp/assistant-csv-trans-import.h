@@ -38,6 +38,15 @@ extern "C" {
  */
 void gnc_file_csv_trans_import (void);
 
+/** The gnc_file_csv_trans_import_express() opens the transaction import
+ *  assistant and drives it automatically: it loads the file configured in
+ *  the CSV import preferences (falling back to a built-in default), applies
+ *  the built-in "GnuCash Export Format" preset and advances up to the
+ *  transaction matcher page, stopping earlier if anything needs the user's
+ *  attention. This backs the one-click express-import toolbar button.
+ */
+void gnc_file_csv_trans_import_express (void);
+
 #ifdef __cplusplus
 }
 #endif
