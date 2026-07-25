@@ -59,9 +59,12 @@
 #include "go-charmap-sel.h"
 
 #include "gnc-imp-settings-csv-tx.hpp"
+#include "gnc-imp-settings-csv.hpp"
 #include "gnc-import-tx.hpp"
 #include "gnc-tokenizer-fw.hpp"
 #include "gnc-tokenizer-csv.hpp"
+
+#include "gnc-prefs.h"
 
 #include <algorithm>
 #include <exception>
@@ -79,6 +82,13 @@ namespace bl = boost::locale;
 #define MIN_COL_WIDTH 70
 #define GNC_PREFS_GROUP "dialogs.import.csv"
 #define ASSISTANT_CSV_IMPORT_TRANS_CM_CLASS "assistant-csv-trans-import"
+
+/* Preference key holding the file used by the one-click express transaction
+ * import. The express import always uses the built-in "GnuCash Export Format"
+ * preset and drives the assistant automatically up to the transaction matcher
+ * page. When the preference is unset the assistant simply opens for manual
+ * use. */
+#define GNC_PREF_EXPRESS_IMPORT_FILE "express-import-file"
 
 /* This static indicates the debugging module that this .o belongs to.  */
 static QofLogModule log_module = GNC_MOD_ASSISTANT;
@@ -163,6 +173,10 @@ public:
     CsvImpTransAssist& operator=(CsvImpTransAssist&&) = delete;      // move assignment
 
     void assist_prepare_cb (GtkWidget *page);
+    void express_begin (const std::string& file);
+    void express_abort ();
+    bool express_select_gnc_preset ();
+    gboolean express_advance ();
     void assist_file_page_prepare ();
     void assist_preview_page_prepare ();
     void assist_account_match_page_prepare ();
@@ -276,6 +290,9 @@ private:
     std::unique_ptr<GncTxImport> tx_imp;            /**< The actual data we are previewing */
 
     bool                  m_req_mapped_accts;
+
+    bool                  m_express = false;          /**< True while the one-click express import is driving the assistant */
+    std::string           m_express_file;             /**< The file the express import should load */
 };
 
 
@@ -754,6 +771,12 @@ CsvImpTransAssist::file_activated_cb ()
 void
 CsvImpTransAssist::file_selection_changed_cb ()
 {
+    /* During an express import the driver manages the file selection and page
+     * completeness itself. Ignore the file chooser's own (asynchronous) signal
+     * so it can't downgrade completeness and stall the auto-advance. */
+    if (m_express)
+        return;
+
     /* Enable the "Next" button based on a valid filename */
     gtk_assistant_set_page_complete (csv_imp_asst, file_page,
         check_for_valid_filename ());
@@ -1983,6 +2006,36 @@ CsvImpTransAssist::acct_match_via_view_dblclick (GdkEventButton *event)
 void
 CsvImpTransAssist::assist_file_page_prepare ()
 {
+    /* One-click express import: preselect the configured file and let the
+     * auto-advance driver move on. If the file is missing, fall back to
+     * normal manual operation so the user can pick one. */
+    if (m_express)
+    {
+        if (g_file_test (m_express_file.c_str(), G_FILE_TEST_EXISTS) &&
+            !g_file_test (m_express_file.c_str(), G_FILE_TEST_IS_DIR))
+        {
+            /* Show the selection in the chooser for the user, but don't rely on
+             * it for correctness: gtk_file_chooser_set_filename() processes the
+             * selection asynchronously, so an immediate read back would return
+             * nothing. We already know the path is a valid file, so record it
+             * directly and mark the page complete to let the auto-advance run. */
+            gtk_file_chooser_set_filename (GTK_FILE_CHOOSER(file_chooser),
+                                           m_express_file.c_str());
+            m_fc_file_name = m_express_file;
+            gtk_assistant_set_page_complete (csv_imp_asst, file_page, true);
+            /* Disable the "Next" Assistant Button on the account match page */
+            gtk_assistant_set_page_complete (csv_imp_asst, account_match_page, false);
+            return;
+        }
+
+        express_abort ();
+        gnc_error_dialog (GTK_WINDOW (csv_imp_asst),
+            _("The configured transaction import file could not be found:\n\n%s\n\n"
+              "Please select a file manually, or correct the path under "
+              "Preferences ▸ Import ▸ CSV Import."), m_express_file.c_str());
+        /* fall through to normal manual behavior */
+    }
+
     /* Set the default directory */
     if (!m_final_file_name.empty())
         gtk_file_chooser_set_filename (GTK_FILE_CHOOSER(file_chooser),
@@ -2029,12 +2082,14 @@ CsvImpTransAssist::assist_preview_page_prepare ()
         catch (std::ifstream::failure& e)
         {
             /* File loading failed ... */
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW (csv_imp_asst), "%s", e.what());
             go_back = true;
         }
         catch (std::range_error &e)
         {
             /* Parsing failed ... */
+            express_abort ();
             gnc_error_dialog (GTK_WINDOW (csv_imp_asst), "%s", _(e.what()));
             go_back = true;
         }
@@ -2049,6 +2104,17 @@ CsvImpTransAssist::assist_preview_page_prepare ()
 
         /* Load the data into the treeview. */
         g_idle_add ((GSourceFunc)csv_imp_preview_queue_rebuild_table, this);
+
+        /* One-click express import: apply the built-in "GnuCash Export Format"
+         * preset. Selecting it in the combo triggers preview_settings_load()
+         * which reconfigures the columns and refreshes page completeness. */
+        if (m_express && !express_select_gnc_preset ())
+        {
+            express_abort ();
+            gnc_error_dialog (GTK_WINDOW (csv_imp_asst), "%s",
+                _("Could not find the \"GnuCash Export Format\" import preset. "
+                  "Please configure the import manually."));
+        }
     }
 }
 void
@@ -2230,6 +2296,119 @@ CsvImpTransAssist::assist_summary_page_prepare ()
 }
 
 
+/**************************************************
+ * Code related to the one-click express import
+ **************************************************/
+
+/* Idle callback used to drive the assistant forward one page at a time
+ * during an express import. */
+static gboolean
+csv_tximp_express_advance_cb (gpointer user_data)
+{
+    auto info = static_cast<CsvImpTransAssist*>(user_data);
+    return info->express_advance ();
+}
+
+/* Select the built-in "GnuCash Export Format" preset in the settings combo.
+ * Returns true if the preset was found and selected. */
+bool
+CsvImpTransAssist::express_select_gnc_preset ()
+{
+    auto model = gtk_combo_box_get_model (settings_combo);
+    GtkTreeIter iter;
+    if (!gtk_tree_model_get_iter_first (model, &iter))
+        return false;
+
+    auto target = get_gnc_exp ();                       // untranslated preset name
+    auto target_tr = std::string (_(target.c_str()));   // translated display name
+
+    do
+    {
+        CsvTransImpSettings *preset = nullptr;
+        gchar *name = nullptr;
+        gtk_tree_model_get (model, &iter, SET_GROUP, &preset, SET_NAME, &name, -1);
+
+        auto match = (preset && preset->m_name == target) ||
+                     (name && target_tr == name);
+        g_free (name);
+
+        if (match)
+        {
+            gtk_combo_box_set_active_iter (settings_combo, &iter);
+            return true;
+        }
+    } while (gtk_tree_model_iter_next (model, &iter));
+
+    return false;
+}
+
+/* Advance the assistant one page while in express mode. Stops (handing control
+ * back to the user) when the target matcher page is reached or when a page
+ * isn't ready to advance, so any problem is surfaced for manual review. */
+gboolean
+CsvImpTransAssist::express_advance ()
+{
+    if (!m_express)
+        return G_SOURCE_REMOVE;
+
+    auto cur = gtk_assistant_get_current_page (csv_imp_asst);
+    if (cur < 0)
+        return G_SOURCE_REMOVE;
+    auto page = gtk_assistant_get_nth_page (csv_imp_asst, cur);
+
+    /* Target reached: the matcher page shows exactly what will be imported.
+     * Leave the assistant here so the user can review and click Apply. */
+    if (page == match_page)
+    {
+        m_express = false;
+        return G_SOURCE_REMOVE;
+    }
+
+    /* Stop on any page that isn't complete (e.g. unmapped accounts or a parse
+     * problem) so the user can fix it and continue manually. */
+    if (!gtk_assistant_get_page_complete (csv_imp_asst, page))
+    {
+        m_express = false;
+        return G_SOURCE_REMOVE;
+    }
+
+    gtk_assistant_next_page (csv_imp_asst);
+    /* The prepare callback for the new page reschedules the next advance. */
+    return G_SOURCE_REMOVE;
+}
+
+/* Begin an express import for the given file. With nothing configured there is
+ * nothing to drive, so say so and leave the assistant open for manual use. */
+void
+CsvImpTransAssist::express_begin (const std::string& file)
+{
+    if (file.empty())
+    {
+        gnc_info_dialog (GTK_WINDOW (csv_imp_asst), "%s",
+            _("No file is configured for the one-click transaction import. "
+              "Set one under Preferences ▸ Import ▸ CSV Import to import it "
+              "in a single click."));
+        return;
+    }
+
+    m_express = true;
+    m_express_file = file;
+    /* Kick off the auto-advance from the start page. */
+    g_idle_add ((GSourceFunc) csv_tximp_express_advance_cb, this);
+}
+
+/* Stop driving the assistant and hand control back to the user.
+ *
+ * This must run *before* any error dialog is shown: gnc_error_dialog() spins a
+ * nested main loop, which would otherwise dispatch a pending auto-advance idle
+ * behind the dialog and walk the assistant on to further pages. */
+void
+CsvImpTransAssist::express_abort ()
+{
+    m_express = false;
+}
+
+
 void
 CsvImpTransAssist::assist_prepare_cb (GtkWidget *page)
 {
@@ -2245,6 +2424,13 @@ CsvImpTransAssist::assist_prepare_cb (GtkWidget *page)
         assist_match_page_prepare ();
     else if (page == summary_page)
         assist_summary_page_prepare ();
+
+    /* When the one-click express import is active, schedule the next
+     * auto-advance step now that this page has been prepared. Using an idle
+     * lets any deferred work queued by the prepare handlers (e.g. the preview
+     * table rebuild) run first. */
+    if (m_express)
+        g_idle_add ((GSourceFunc) csv_tximp_express_advance_cb, this);
 }
 
 
@@ -2297,4 +2483,31 @@ gnc_file_csv_trans_import(void)
     gnc_register_gui_component (ASSISTANT_CSV_IMPORT_TRANS_CM_CLASS,
                                 nullptr, csv_tximp_close_handler,
                                 info);
+}
+
+/********************************************************************\
+ * gnc_file_csv_trans_import_express                                *
+ * opens the transaction import assistant and drives it             *
+ * automatically: it loads the file configured in preferences,      *
+ * applies the built-in "GnuCash Export Format" preset and advances *
+ * up to the transaction matcher page, stopping earlier if anything *
+ * needs the user's attention. With no file configured the          *
+ * assistant just opens for normal manual use.                      *
+ *                                                                  *
+ * Args:   none                                                     *
+ * Return: nothing                                                  *
+\********************************************************************/
+void
+gnc_file_csv_trans_import_express(void)
+{
+    auto info = new CsvImpTransAssist;
+    gnc_register_gui_component (ASSISTANT_CSV_IMPORT_TRANS_CM_CLASS,
+                                nullptr, csv_tximp_close_handler,
+                                info);
+
+    auto pref_file = gnc_prefs_get_string (GNC_PREFS_GROUP, GNC_PREF_EXPRESS_IMPORT_FILE);
+    std::string file = pref_file ? pref_file : "";
+    g_free (pref_file);
+
+    info->express_begin (file);
 }

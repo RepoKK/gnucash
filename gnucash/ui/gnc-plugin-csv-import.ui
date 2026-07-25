@@ -13,9 +13,19 @@
       <attribute name="tooltip" translatable="yes">Import Transactions from a CSV file</attribute>
     </item>
     <item>
+      <attribute name="label" translatable="yes">_Express Transaction Import…</attribute>
+      <attribute name="action">gnc-plugin-csv-import-actions.CsvImportTransExpressAction</attribute>
+      <attribute name="tooltip" translatable="yes">Import transactions from the file configured in preferences in one click using the GnuCash Export Format</attribute>
+    </item>
+    <item>
       <attribute name="label" translatable="yes">Import _Prices from a CSV file…</attribute>
       <attribute name="action">gnc-plugin-csv-import-actions.CsvImportPriceAction</attribute>
       <attribute name="tooltip" translatable="yes">Import Prices from a CSV file</attribute>
+    </item>
+    <item>
+      <attribute name="label" translatable="yes">E_xpress Price Import…</attribute>
+      <attribute name="action">gnc-plugin-csv-import-actions.CsvImportPriceExpressAction</attribute>
+      <attribute name="tooltip" translatable="yes">Import prices from the file configured in preferences in one click using the configured import settings</attribute>
     </item>
   </menu>
 

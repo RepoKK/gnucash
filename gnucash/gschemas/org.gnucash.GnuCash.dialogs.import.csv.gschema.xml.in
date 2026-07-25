@@ -12,5 +12,20 @@
       <summary>Last pathname used</summary>
       <description>This field contains the last pathname used by this window. It will be used as the initial filename/pathname the next time this window is opened.</description>
     </key>
+    <key name="express-import-file" type="s">
+      <default>''</default>
+      <summary>File used by the one-click transaction import</summary>
+      <description>This field contains the full path of the file that the one-click transaction import toolbar button loads, using the built-in "GnuCash Export Format" preset. When empty the button has nothing to import and reports that no file is configured.</description>
+    </key>
+    <key name="express-price-import-file" type="s">
+      <default>''</default>
+      <summary>File used by the one-click price import</summary>
+      <description>This field contains the full path of the file that the one-click price import toolbar button loads. When empty the button has nothing to import and reports that no file is configured.</description>
+    </key>
+    <key name="express-price-import-settings" type="s">
+      <default>''</default>
+      <summary>Import settings used by the one-click price import</summary>
+      <description>This field contains the name of the import settings preset that the one-click price import applies, as saved with the "Load and Save Settings" control on the import preview page. Prices have no built-in format to fall back on, so the button needs this as well as a file; when empty it reports that no settings are configured.</description>
+    </key>
   </schema>
 </schemalist>

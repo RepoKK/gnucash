@@ -37,6 +37,17 @@ extern "C" {
  */
 void gnc_file_csv_price_import (void);
 
+/** The gnc_file_csv_price_import_express() opens the price import
+ *  assistant and drives it automatically: it loads the file configured in
+ *  the CSV import preferences, applies the configured import settings
+ *  preset, allows existing prices to be overwritten and advances up to the
+ *  confirmation page, stopping earlier if anything needs the user's
+ *  attention. With no file or no settings preset configured the assistant
+ *  just opens for normal manual use. This backs the one-click price import
+ *  toolbar button.
+ */
+void gnc_file_csv_price_import_express (void);
+
 #ifdef __cplusplus
 }
 #endif

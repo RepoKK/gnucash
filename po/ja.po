@@ -15627,6 +15627,67 @@ msgstr ""
 "日付がこの閾値を外れた取引はおそらく一致しないものとします。デフォルトは 14 "
 "日です。"
 
+#. Preferences->Import:CSV Import
+#: gnucash/gtkbuilder/dialog-preferences.glade:2406
+msgid "CSV Import"
+msgstr "CSV インポート"
+
+#. Preferences->Import:CSV Import
+#: gnucash/gtkbuilder/dialog-preferences.glade:2422
+msgid "_Transaction import file"
+msgstr "取引のインポートファイル(_T)"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2438
+msgid ""
+"The full path of the file loaded by the one-click transaction import toolbar "
+"button, imported with the \"GnuCash Export Format\" preset. Leave empty to "
+"disable the button's automatic behaviour and pick a file each time."
+msgstr ""
+"ワンクリック取引インポートのツールバーボタンが読み込むファイルのフルパスです"
+"。「GnuCash の出力書式」プリセットでインポートされます。空欄にするとボタンの"
+"自動動作は無効になり、毎回ファイルを選択します。"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2439
+msgid "Full path of the transaction file, e.g. D:\\Documents\\Transactions.csv"
+msgstr "取引ファイルのフルパス。例: D:\\Documents\\Transactions.csv"
+
+#. Preferences->Import:CSV Import
+#: gnucash/gtkbuilder/dialog-preferences.glade:2455
+msgid "_Price import file"
+msgstr "価格のインポートファイル(_P)"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2471
+msgid ""
+"The full path of the file loaded by the one-click price import toolbar "
+"button. Leave empty to disable the button's automatic behaviour and pick a "
+"file each time."
+msgstr ""
+"ワンクリック価格インポートのツールバーボタンが読み込むファイルのフルパスです"
+"。空欄にするとボタンの自動動作は無効になり、毎回ファイルを選択します。"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2472
+msgid "Full path of the price file, e.g. D:\\Documents\\Prices.csv"
+msgstr "価格ファイルのフルパス。例: D:\\Documents\\Prices.csv"
+
+#. Preferences->Import:CSV Import
+#: gnucash/gtkbuilder/dialog-preferences.glade:2488
+msgid "Price import _settings"
+msgstr "価格のインポート設定(_S)"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2504
+msgid ""
+"The name of the import settings the one-click price import applies, as saved "
+"with the \"Load and Save Settings\" control on the import preview page. "
+"Prices have no built-in format, so the button needs this as well as a file."
+msgstr ""
+"ワンクリック価格インポートが適用するインポート設定の名前です。インポートプレ"
+"ビューページの「設定の読み込みと保存」で保存したものを指定します。価格には組"
+"み込みの書式がないため、ボタンにはファイルに加えてこの設定が必要です。"
+
+#: gnucash/gtkbuilder/dialog-preferences.glade:2505
+msgid "Name of a saved price import settings preset"
+msgstr "保存済みの価格インポート設定の名前"
+
 #: gnucash/gtkbuilder/dialog-preferences.glade:2430
 #, fuzzy
 #| msgid "Check"
@@ -19954,6 +20015,84 @@ msgstr "GnuCash の出力書式"
 #: gnucash/import-export/csv-imp/gnc-imp-settings-csv.cpp:48
 msgid "GnuCash Export Format (4.x and older)"
 msgstr "GnuCash の出力書式 (4.x およびそれ以前)"
+
+#: gnucash/import-export/csv-imp/assistant-csv-trans-import.cpp:2033
+#, c-format
+msgid ""
+"The configured transaction import file could not be found:\n"
+"\n"
+"%s\n"
+"\n"
+"Please select a file manually, or correct the path under Preferences ▸ "
+"Import ▸ CSV Import."
+msgstr ""
+"設定された取引インポートファイルが見つかりませんでした:\n"
+"\n"
+"%s\n"
+"\n"
+"手動でファイルを選択するか、設定 ▸ インポート ▸ CSV インポート でパスを修正し"
+"てください。"
+
+#: gnucash/import-export/csv-imp/assistant-csv-trans-import.cpp:2113
+msgid ""
+"Could not find the \"GnuCash Export Format\" import preset. Please configure "
+"the import manually."
+msgstr ""
+"「GnuCash の出力書式」インポートプリセットが見つかりませんでした。インポート"
+"を手動で設定してください。"
+
+#: gnucash/import-export/csv-imp/assistant-csv-trans-import.cpp:2390
+msgid ""
+"No file is configured for the one-click transaction import. Set one under "
+"Preferences ▸ Import ▸ CSV Import to import it in a single click."
+msgstr ""
+"ワンクリック取引インポート用のファイルが設定されていません。設定 ▸ インポート"
+" ▸ CSV インポート でファイルを指定すると、ワンクリックでインポートできます。"
+
+#: gnucash/import-export/csv-imp/assistant-csv-price-import.cpp:1893
+#, c-format
+msgid ""
+"The configured price import file could not be found:\n"
+"\n"
+"%s\n"
+"\n"
+"Please select a file manually, or correct the path under Preferences ▸ "
+"Import ▸ CSV Import."
+msgstr ""
+"設定された価格インポートファイルが見つかりませんでした:\n"
+"\n"
+"%s\n"
+"\n"
+"手動でファイルを選択するか、設定 ▸ インポート ▸ CSV インポート でパスを修正し"
+"てください。"
+
+#: gnucash/import-export/csv-imp/assistant-csv-price-import.cpp:1979
+#, c-format
+msgid ""
+"Could not find the \"%s\" import settings. Please configure the import "
+"manually, or correct the settings name under Preferences ▸ Import ▸ CSV "
+"Import."
+msgstr ""
+"「%s」インポート設定が見つかりませんでした。インポートを手動で設定するか、設"
+"定 ▸ インポート ▸ CSV インポート で設定名を修正してください。"
+
+#: gnucash/import-export/csv-imp/assistant-csv-price-import.cpp:2124
+msgid ""
+"No file is configured for the one-click price import. Set one under "
+"Preferences ▸ Import ▸ CSV Import to import it in a single click."
+msgstr ""
+"ワンクリック価格インポート用のファイルが設定されていません。設定 ▸ インポート"
+" ▸ CSV インポート でファイルを指定すると、ワンクリックでインポートできます。"
+
+#: gnucash/import-export/csv-imp/assistant-csv-price-import.cpp:2133
+msgid ""
+"No import settings are configured for the one-click price import. Save the "
+"column layout for your price file with \"Load and Save Settings\" on the "
+"preview page, then name it under Preferences ▸ Import ▸ CSV Import."
+msgstr ""
+"ワンクリック価格インポート用のインポート設定が指定されていません。プレビュー"
+"ページの「設定の読み込みと保存」で価格ファイルの列構成を保存し、その名前を 設"
+"定 ▸ インポート ▸ CSV インポート で指定してください。"
 
 #: gnucash/import-export/customer-import/dialog-customer-import-gui.c:134
 msgid "Shipping Name"
@@ -29309,6 +29448,14 @@ msgstr "CSV ファイルから価格をインポート(_P)…"
 msgid "Import Prices from a CSV file"
 msgstr "CSV ファイルから価格をインポートします。"
 
+#: gnucash/ui/gnc-plugin-csv-import.ui:16
+msgid "_Express Transaction Import…"
+msgstr "取引のワンクリックインポート(_E)…"
+
+#: gnucash/ui/gnc-plugin-csv-import.ui:26
+msgid "E_xpress Price Import…"
+msgstr "価格のワンクリックインポート(_X)…"
+
 #: gnucash/ui/gnc-plugin-customer-import.ui:6
 msgid "Import _Customers & Vendors…"
 msgstr "得意先・仕入先のインポート(_C)…"
@@ -29566,6 +29713,32 @@ msgstr "勘定科目を削除(_D)…"
 #: gnucash/ui/gnc-plugin-page-account-tree.ui:429
 msgid "Delete selected account"
 msgstr "選択した勘定科目を削除します。"
+
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:347
+msgid "_Import Transactions"
+msgstr "取引の取り込み(_I)"
+
+#: gnucash/ui/gnc-plugin-csv-import.ui:18
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:349
+msgid ""
+"Import transactions from the file configured in preferences in one click "
+"using the GnuCash Export Format"
+msgstr ""
+"設定で指定したファイルから GnuCash エクスポート形式で取引をワンクリックで取り"
+"込みます。"
+
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:362
+msgid "Im_port Prices"
+msgstr "価格の取り込み(_P)"
+
+#: gnucash/ui/gnc-plugin-csv-import.ui:28
+#: gnucash/ui/gnc-plugin-page-account-tree.ui:364
+msgid ""
+"Import prices from the file configured in preferences in one click using the "
+"configured import settings"
+msgstr ""
+"設定で指定したファイルから、指定した取り込み設定で価格をワンクリックで取り込"
+"みます。"
 
 #: gnucash/ui/gnc-plugin-page-budget.ui:16
 #: gnucash/ui/gnc-plugin-page-budget.ui:225

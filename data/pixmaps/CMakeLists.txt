@@ -35,6 +35,12 @@ set(gnc_action_icons
     hicolor/24x24/actions/gnc-sx-new.png
     hicolor/16x16/actions/gnc-transfer.png
     hicolor/24x24/actions/gnc-transfer.png
+    hicolor/16x16/actions/gnc-transactions-import.png
+    hicolor/24x24/actions/gnc-transactions-import.png
+    hicolor/scalable/actions/gnc-transactions-import.svg
+    hicolor/16x16/actions/gnc-prices-import.png
+    hicolor/24x24/actions/gnc-prices-import.png
+    hicolor/scalable/actions/gnc-prices-import.svg
 )
 
 set(gnc_app_icons
